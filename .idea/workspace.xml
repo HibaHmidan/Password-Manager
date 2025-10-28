@@ -4,15 +4,8 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="a8cffd39-dfa7-4b62-8eef-3b656c363866" name="Changes" comment="Adding my Name &quot;Ghunaim&quot;">
-      <change beforePath="$PROJECT_DIR$/.idea/.gitignore" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/IntelliLang.xml" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/PMDPlugin.xml" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/checkstyle-idea.xml" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/misc.xml" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/modules.xml" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/swt25_ghunaim_hmidan_asbah.iml" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/vcs.xml" beforeDir="false" />
+    <list default="true" id="a8cffd39-dfa7-4b62-8eef-3b656c363866" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -66,6 +59,19 @@
     &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
   }
 }</component>
+  <component name="RunManager">
+    <configuration default="true" type="JetRunConfigurationType">
+      <module name="swt25_ghunaim_hmidan_asbah" />
+      <method v="2">
+        <option name="Make" enabled="true" />
+      </method>
+    </configuration>
+    <configuration default="true" type="KotlinStandaloneScriptRunConfigurationType">
+      <module name="swt25_ghunaim_hmidan_asbah" />
+      <option name="filePath" />
+      <method v="2" />
+    </configuration>
+  </component>
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
@@ -83,7 +89,7 @@
       <updated>1761662500393</updated>
       <workItem from="1761662514673" duration="422000" />
       <workItem from="1761663956444" duration="105000" />
-      <workItem from="1761664067589" duration="1631000" />
+      <workItem from="1761664067589" duration="2045000" />
     </task>
     <task id="LOCAL-00001" summary="Adding my Name &quot;Ghunaim&quot;">
       <option name="closed" value="true" />
@@ -133,14 +139,42 @@
       <option name="project" value="LOCAL" />
       <updated>1761665632936</updated>
     </task>
-    <option name="localTasksCounter" value="7" />
+    <task id="LOCAL-00007" summary="deleting files">
+      <option name="closed" value="true" />
+      <created>1761665729431</created>
+      <option name="number" value="00007" />
+      <option name="presentableId" value="LOCAL-00007" />
+      <option name="project" value="LOCAL" />
+      <updated>1761665729431</updated>
+    </task>
+    <task id="LOCAL-00008" summary="deleting files">
+      <option name="closed" value="true" />
+      <created>1761665865980</created>
+      <option name="number" value="00008" />
+      <option name="presentableId" value="LOCAL-00008" />
+      <option name="project" value="LOCAL" />
+      <updated>1761665865980</updated>
+    </task>
+    <option name="localTasksCounter" value="9" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
     <option name="version" value="3" />
   </component>
+  <component name="Vcs.Log.Tabs.Properties">
+    <option name="TAB_STATES">
+      <map>
+        <entry key="MAIN">
+          <value>
+            <State />
+          </value>
+        </entry>
+      </map>
+    </option>
+  </component>
   <component name="VcsManagerConfiguration">
     <MESSAGE value="Adding my Name &quot;Ghunaim&quot;" />
-    <option name="LAST_COMMIT_MESSAGE" value="Adding my Name &quot;Ghunaim&quot;" />
+    <MESSAGE value="deleting files" />
+    <option name="LAST_COMMIT_MESSAGE" value="" />
   </component>
 </project>
