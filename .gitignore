@@ -5,6 +5,7 @@
 # Build files
 target/
 build/
+out/
 
 # Temporary files
 *.log
