@@ -1,11 +1,17 @@
-# IntelliJ project files
+# IntelliJ IDEA fIles
 .idea/
 *.iml
 
-# Build and output folders
+# Build files
+target/
+build/
 out/
-bin/
 
-# OS-specific files (optional, good practice)
-.DS_Store
-Thumbs.db
+# Temporary files
+*.log
+*.tmp
+~$*.*
+
+# VS Code files
+.vscode/
+
