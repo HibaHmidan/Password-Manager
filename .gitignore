@@ -1,0 +1,17 @@
+# IntelliJ IDEA fIles
+.idea/
+*.iml
+
+# Build files
+target/
+build/
+out/
+
+# Temporary files
+*.log
+*.tmp
+~$*.*
+
+# VS Code files
+.vscode/
+
