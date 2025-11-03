@@ -1,0 +1,11 @@
+# IntelliJ project files
+.idea/
+*.iml
+
+# Build and output folders
+out/
+bin/
+
+# OS-specific files (optional, good practice)
+.DS_Store
+Thumbs.db
