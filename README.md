@@ -2,5 +2,5 @@
 ## Team Members
 - Asbah
 - [Ghunaim](https://gitlab.uni-marburg.de/ghunaim)
-- [Hmidan](https://gitlab.uni-marburg.de/Hmidan)
+- Hmidan
 - [Silva](https://gitlab.uni-marburg.de/silvap)
