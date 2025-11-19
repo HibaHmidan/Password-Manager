@@ -51,7 +51,7 @@ public class Studentmanagement {
         while (iterator.hasNext()) {
             Student student = iterator.next();
             if (!uniqueStudents.add(student)) {
-                iterator.remove(); // Remove redundant student
+                iterator.remove(); 
             }
         }
     }
