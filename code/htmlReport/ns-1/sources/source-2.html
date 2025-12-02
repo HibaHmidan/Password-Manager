@@ -1,0 +1,227 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > EncryptionUtils</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">io</a>
+</div>
+
+<h1>Coverage Summary for Class: EncryptionUtils (io)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Branch, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">EncryptionUtils</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (1/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (4/4)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    66.7%
+  </span>
+  <span class="absValue">
+    (4/6)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    92.3%
+  </span>
+  <span class="absValue">
+    (48/52)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package io;
+&nbsp;
+&nbsp;import javax.crypto.Cipher;
+&nbsp;import javax.crypto.SecretKey;
+&nbsp;import javax.crypto.SecretKeyFactory;
+&nbsp;import javax.crypto.spec.GCMParameterSpec;
+&nbsp;import javax.crypto.spec.PBEKeySpec;
+&nbsp;import javax.crypto.spec.SecretKeySpec;
+&nbsp;import java.io.ByteArrayInputStream;
+&nbsp;import java.io.ByteArrayOutputStream;
+&nbsp;import java.io.DataInputStream;
+&nbsp;import java.io.DataOutputStream;
+&nbsp;import java.security.GeneralSecurityException;
+&nbsp;import java.security.SecureRandom;
+&nbsp;
+&nbsp;/**
+&nbsp; * Utility methods to encrypt/decrypt byte[] using password-based AES-256-GCM.
+&nbsp; *
+&nbsp; * File binary layout (written by encrypt):
+&nbsp; *  - 4 bytes magic &#39;C&#39;,&#39;A&#39;,&#39;T&#39;,&#39;1&#39;
+&nbsp; *  - int (4 bytes) version (1)
+&nbsp; *  - int salt length
+&nbsp; *  - salt bytes
+&nbsp; *  - int iv length
+&nbsp; *  - iv bytes
+&nbsp; *  - int ciphertext length
+&nbsp; *  - ciphertext bytes
+&nbsp; *
+&nbsp; * Uses PBKDF2WithHmacSHA256 with a random salt and 65536 iterations to derive a 256-bit key.
+&nbsp; */
+&nbsp;public final class EncryptionUtils {
+<b class="fc">&nbsp;    private static final byte[] MAGIC = new byte[] { &#39;C&#39;,&#39;A&#39;,&#39;T&#39;,&#39;1&#39; };</b>
+&nbsp;    private static final int VERSION = 1;
+<b class="fc">&nbsp;    private static final SecureRandom RAND = new SecureRandom();</b>
+&nbsp;    private static final int SALT_LEN = 16;
+&nbsp;    private static final int IV_LEN = 12; // recommended for GCM
+&nbsp;    private static final int PBKDF2_ITERATIONS = 65536;
+&nbsp;
+&nbsp;    private EncryptionUtils() {}
+&nbsp;
+&nbsp;    public static byte[] encrypt(byte[] plaintext, char[] password) throws GeneralSecurityException {
+<b class="fc">&nbsp;        byte[] salt = new byte[SALT_LEN];</b>
+<b class="fc">&nbsp;        RAND.nextBytes(salt);</b>
+<b class="fc">&nbsp;        byte[] iv = new byte[IV_LEN];</b>
+<b class="fc">&nbsp;        RAND.nextBytes(iv);</b>
+&nbsp;
+<b class="fc">&nbsp;        SecretKey key = deriveKey(password, salt);</b>
+&nbsp;
+<b class="fc">&nbsp;        Cipher cipher = Cipher.getInstance(&quot;AES/GCM/NoPadding&quot;);</b>
+<b class="fc">&nbsp;        GCMParameterSpec spec = new GCMParameterSpec(128, iv);</b>
+<b class="fc">&nbsp;        cipher.init(Cipher.ENCRYPT_MODE, key, spec);</b>
+<b class="fc">&nbsp;        byte[] ciphertext = cipher.doFinal(plaintext);</b>
+&nbsp;
+<b class="fc">&nbsp;        ByteArrayOutputStream baos = new ByteArrayOutputStream();</b>
+<b class="fc">&nbsp;        DataOutputStream dos = new DataOutputStream(baos);</b>
+&nbsp;        try {
+<b class="fc">&nbsp;            dos.write(MAGIC);</b>
+<b class="fc">&nbsp;            dos.writeInt(VERSION);</b>
+<b class="fc">&nbsp;            dos.writeInt(salt.length);</b>
+<b class="fc">&nbsp;            dos.write(salt);</b>
+<b class="fc">&nbsp;            dos.writeInt(iv.length);</b>
+<b class="fc">&nbsp;            dos.write(iv);</b>
+<b class="fc">&nbsp;            dos.writeInt(ciphertext.length);</b>
+<b class="fc">&nbsp;            dos.write(ciphertext);</b>
+<b class="fc">&nbsp;            dos.flush();</b>
+<b class="fc">&nbsp;            return baos.toByteArray();</b>
+&nbsp;        } catch (java.io.IOException ex) {
+<b class="nc">&nbsp;            throw new GeneralSecurityException(&quot;IO error during packaging&quot;, ex);</b>
+&nbsp;        }
+&nbsp;    }
+&nbsp;
+&nbsp;    public static byte[] decrypt(byte[] packaged, char[] password) throws GeneralSecurityException {
+<b class="fc">&nbsp;        try (DataInputStream dis = new DataInputStream(new ByteArrayInputStream(packaged))) {</b>
+<b class="fc">&nbsp;            byte[] magic = new byte[4];</b>
+<b class="fc">&nbsp;            dis.readFully(magic);</b>
+<b class="fc">&nbsp;            for (int i=0;i&lt;4;i++) {</b>
+<b class="pc">&nbsp;                if (magic[i] != MAGIC[i]) {</b>
+<b class="nc">&nbsp;                    throw new GeneralSecurityException(&quot;Invalid file format (magic mismatch)&quot;);</b>
+&nbsp;                }
+&nbsp;            }
+<b class="fc">&nbsp;            int version = dis.readInt();</b>
+<b class="pc">&nbsp;            if (version != VERSION) {</b>
+<b class="nc">&nbsp;                throw new GeneralSecurityException(&quot;Unsupported version: &quot; + version);</b>
+&nbsp;            }
+<b class="fc">&nbsp;            int saltLen = dis.readInt();</b>
+<b class="fc">&nbsp;            byte[] salt = new byte[saltLen];</b>
+<b class="fc">&nbsp;            dis.readFully(salt);</b>
+<b class="fc">&nbsp;            int ivLen = dis.readInt();</b>
+<b class="fc">&nbsp;            byte[] iv = new byte[ivLen];</b>
+<b class="fc">&nbsp;            dis.readFully(iv);</b>
+<b class="fc">&nbsp;            int ctLen = dis.readInt();</b>
+<b class="fc">&nbsp;            byte[] ciphertext = new byte[ctLen];</b>
+<b class="fc">&nbsp;            dis.readFully(ciphertext);</b>
+&nbsp;
+<b class="fc">&nbsp;            SecretKey key = deriveKey(password, salt);</b>
+<b class="fc">&nbsp;            Cipher cipher = Cipher.getInstance(&quot;AES/GCM/NoPadding&quot;);</b>
+<b class="fc">&nbsp;            GCMParameterSpec spec = new GCMParameterSpec(128, iv);</b>
+<b class="fc">&nbsp;            cipher.init(Cipher.DECRYPT_MODE, key, spec);</b>
+<b class="fc">&nbsp;            return cipher.doFinal(ciphertext);</b>
+&nbsp;        } catch (java.io.IOException ex) {
+<b class="nc">&nbsp;            throw new GeneralSecurityException(&quot;IO error during unpacking&quot;, ex);</b>
+&nbsp;        }
+&nbsp;    }
+&nbsp;
+&nbsp;    private static SecretKey deriveKey(char[] password, byte[] salt) throws GeneralSecurityException {
+<b class="fc">&nbsp;        PBEKeySpec spec = new PBEKeySpec(password, salt, PBKDF2_ITERATIONS, 256);</b>
+<b class="fc">&nbsp;        SecretKeyFactory skf = SecretKeyFactory.getInstance(&quot;PBKDF2WithHmacSHA256&quot;);</b>
+<b class="fc">&nbsp;        byte[] keyBytes = skf.generateSecret(spec).getEncoded();</b>
+<b class="fc">&nbsp;        return new SecretKeySpec(keyBytes, &quot;AES&quot;);</b>
+&nbsp;    }
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2025-12-02 17:45</div>
+</div>
+</body>
+</html>

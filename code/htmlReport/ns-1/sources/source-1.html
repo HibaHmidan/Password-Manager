@@ -1,0 +1,196 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > CategoryIO</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">io</a>
+</div>
+
+<h1>Coverage Summary for Class: CategoryIO (io)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+<th class="coverageStat 
+">
+  Class, %
+</th>
+<th class="coverageStat 
+">
+  Method, %
+</th>
+<th class="coverageStat 
+">
+  Line, %
+</th>
+</tr>
+<tr>
+  <td class="name">CategoryIO</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (1/1)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    100%
+  </span>
+  <span class="absValue">
+    (3/3)
+  </span>
+</td>
+<td class="coverageStat">
+  <span class="percent">
+    85.7%
+  </span>
+  <span class="absValue">
+    (12/14)
+  </span>
+</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package io;
+&nbsp;
+&nbsp;import com.fasterxml.jackson.databind.jsontype.impl.LaissezFaireSubTypeValidator;
+&nbsp;import gui.MainFrame;
+&nbsp;import model.Category;
+&nbsp;import com.fasterxml.jackson.databind.ObjectMapper;
+&nbsp;import com.fasterxml.jackson.annotation.JsonTypeInfo;
+&nbsp;import com.fasterxml.jackson.databind.jsontype.BasicPolymorphicTypeValidator;
+&nbsp;//import util.CryptoUtil;
+&nbsp;
+&nbsp;import java.io.File;
+&nbsp;import java.io.IOException;
+&nbsp;import java.nio.file.Files;
+&nbsp;import java.security.GeneralSecurityException;
+&nbsp;
+&nbsp;/**
+&nbsp; * Implementation of CategoryImport and CategoryExport.
+&nbsp; *
+&nbsp; * Notes:
+&nbsp; * - Assumes Model.* classes exist on the classpath.
+&nbsp; * - Uses Jackson with polymorphic typing so Category/Entity/Element hierarchies serialize/deserialize correctly.
+&nbsp; */
+&nbsp;public class CategoryIO implements CategoryImport, CategoryExport {
+&nbsp;
+&nbsp;    private final ObjectMapper mapper;
+&nbsp;
+<b class="fc">&nbsp;    public CategoryIO() {</b>
+<b class="fc">&nbsp;        this.mapper = new ObjectMapper();</b>
+&nbsp;        // Configure polymorphic typing for Model package types
+&nbsp;        //BasicPolymorphicTypeValidator ptv = BasicPolymorphicTypeValidator.builder()
+&nbsp;         //       .allowIfSubType(&quot;Model&quot;)
+&nbsp;         //       .build();
+&nbsp;        //mapper.activateDefaultTyping(ptv, ObjectMapper.DefaultTyping.NON_FINAL, JsonTypeInfo.As.PROPERTY);
+<b class="fc">&nbsp;        mapper.activateDefaultTyping(</b>
+&nbsp;                LaissezFaireSubTypeValidator.instance,
+&nbsp;                ObjectMapper.DefaultTyping.NON_FINAL,
+&nbsp;                com.fasterxml.jackson.annotation.JsonTypeInfo.As.PROPERTY
+&nbsp;        );
+&nbsp;    }
+&nbsp;    /*
+&nbsp;    public void saveCategory(Category category, File file) throws Exception {
+&nbsp;        String masterPassword = MainFrame.getMasterPassword();
+&nbsp;        String json = serializeCategory(category); // Annahme: Methode serialisiert Kategorie als String
+&nbsp;        String encrypted = CryptoUtil.encrypt(json, masterPassword);
+&nbsp;        try (FileWriter fw = new FileWriter(file)) {
+&nbsp;            fw.write(encrypted);
+&nbsp;        }
+&nbsp;    }
+&nbsp;
+&nbsp;    public Category loadCategory(File file) throws Exception {
+&nbsp;        String masterPassword = MainFrame.getMasterPassword();
+&nbsp;        StringBuilder sb = new StringBuilder();
+&nbsp;        try (BufferedReader br = new BufferedReader(new FileReader(file))) {
+&nbsp;            String line;
+&nbsp;            while ((line = br.readLine()) != null) {
+&nbsp;                sb.append(line);
+&nbsp;            }
+&nbsp;        }
+&nbsp;        String decrypted = CryptoUtil.decrypt(sb.toString(), masterPassword);
+&nbsp;        return deserializeCategory(decrypted); // Annahme: Methode deserialisiert Kategorie aus String
+&nbsp;    }*/
+&nbsp;
+&nbsp;    @Override
+&nbsp;    public Category loadCategory(File file, String password) throws GeneralSecurityException,IOException {
+&nbsp;
+&nbsp;        try {
+<b class="fc">&nbsp;            byte[] encrypted = Files.readAllBytes(file.toPath());</b>
+<b class="fc">&nbsp;            byte[] json = EncryptionUtils.decrypt(encrypted, password.toCharArray());</b>
+<b class="fc">&nbsp;            return mapper.readValue(json, Category.class);</b>
+&nbsp;        } catch (GeneralSecurityException ex) {
+<b class="nc">&nbsp;            throw new GeneralSecurityException(&quot;Decryption error&quot;, ex);</b>
+&nbsp;        } catch (IOException ex) {
+<b class="fc">&nbsp;            throw new IOException(&quot;File read error&quot;, ex);}</b>
+&nbsp;    }
+&nbsp;
+&nbsp;    @Override
+&nbsp;    public void saveCategory(File file, Category category, String password) throws IOException {
+<b class="fc">&nbsp;        String masterPassword = MainFrame.getMasterPassword();</b>
+&nbsp;        try {
+<b class="fc">&nbsp;            byte[] json = mapper.writerWithDefaultPrettyPrinter().writeValueAsBytes(category);</b>
+<b class="fc">&nbsp;            byte[] encrypted = EncryptionUtils.encrypt(json, password.toCharArray());</b>
+<b class="fc">&nbsp;            Files.write(file.toPath(), encrypted);</b>
+&nbsp;        } catch (GeneralSecurityException ex) {
+<b class="nc">&nbsp;            throw new IOException(&quot;Encryption error&quot;, ex);</b>
+&nbsp;        } catch (IOException ex) {
+<b class="fc">&nbsp;            throw new IOException(&quot;File write error&quot;, ex);</b>
+&nbsp;        }
+&nbsp;    }
+&nbsp;
+&nbsp;
+&nbsp;}
+&nbsp;
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2025-12-02 17:45</div>
+</div>
+</body>
+</html>
