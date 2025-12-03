@@ -31,8 +31,14 @@ public class Entity extends Element {
         this.information = information;
     }
 
-    //@Override
-    //public String toString() {
-    //    return "Entity{name='" + getName() + "', information='" + information + "'}";
-    //}
+    /**
+     * toString method for the Entity class.
+     * This method will print the name of the entity.
+     *
+     * @return a string representation of the entity with just its name.
+     */
+    @Override
+    public String toString() {
+        return String.format("Entity: %s", getName());  // Only print name
+    }
 }

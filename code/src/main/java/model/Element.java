@@ -39,8 +39,12 @@ public abstract class Element {
         return Objects.hash(name);
     }
 
+    /**
+     * Returns a string representation of the element's name.
+     * Subclasses can override this to include more information.
+     */
     @Override
     public String toString() {
-        return name;
+        return String.format("Element: %s", getName());
     }
 }
