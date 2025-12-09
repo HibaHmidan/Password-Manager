@@ -42,6 +42,12 @@ public final class EncryptionUtils {
     // PBKDF2 iterations
     private static final int PBKDF2_ITERATIONS = 65536;
 
+    // Extracted duplications as constants
+    // Cipher transformation string used in both encrypt and decrypt
+    private static final String CIPHER_TRANSFORMATION = "AES/GCM/NoPadding";
+    // GCM authentication tag length in bits
+    private static final int GCM_TAG_LENGTH = 128;
+
     // utility class - no instances allowed
     private EncryptionUtils() {}
 
@@ -58,22 +64,14 @@ public final class EncryptionUtils {
         byte[] iv = new byte[IV_LENGTH];
         SECURE_RANDOM.nextBytes(iv);
 
-        // step 3: Convert password into actual encryption key
-        // Uses PBKDF2 with salt and many iterations to slow down brute-force attacks
-        SecretKey key = deriveKey(password, salt);
-
-        // Step 4: Set up the AES cipher in GCM mode
+        // step 3: Set up the AES cipher in GCM mode and encrypt
         // GCM provides both encryption and authentication
-        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-        // 128-bit authentication tag length
-        GCMParameterSpec spec = new GCMParameterSpec(128, iv);
-        cipher.init(Cipher.ENCRYPT_MODE, key, spec);
-
-        // Step 5: encrypt the data
-        // Result includes both ciphertext and authentication tag
+        Cipher cipher = Cipher.getInstance(CIPHER_TRANSFORMATION);
+        cipher.init(Cipher.ENCRYPT_MODE, deriveKey(password, salt),
+                new GCMParameterSpec(GCM_TAG_LENGTH, iv));
         byte[] ciphertext = cipher.doFinal(plaintext);
 
-        // Step 6: Package everything into a single byte array
+        // Step 4: Package everything into a single byte array
         // We store: magic bytes, version, salt, IV, and ciphertext
         // All these components are needed to decrypt later
         ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
@@ -141,17 +139,12 @@ public final class EncryptionUtils {
             byte[] ciphertext = new byte[ciphertextLength];
             dataInput.readFully(ciphertext);
 
-            // Step 6: Regenerate the key
-            // Using the same password and salt produces the same key
-            SecretKey key = deriveKey(password, salt);
-
-            // Step 7: Set up cipher for decryption
+            // Step 6: Set up cipher for decryption and decrypt
             // Must use the same IV that was used for encryption
-            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-            GCMParameterSpec spec = new GCMParameterSpec(128, iv);
-            cipher.init(Cipher.DECRYPT_MODE, key, spec);
+            Cipher cipher = Cipher.getInstance(CIPHER_TRANSFORMATION);
+            cipher.init(Cipher.DECRYPT_MODE, deriveKey(password, salt),
+                    new GCMParameterSpec(GCM_TAG_LENGTH, iv));
 
-            // Step 8: Decrypt and verify
             // GCM automatically checks the authentication tag
             // If password is wrong or data was modified, this throws an exception
             return cipher.doFinal(ciphertext);
