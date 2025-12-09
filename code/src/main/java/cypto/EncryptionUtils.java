@@ -1,4 +1,4 @@
-package io;
+package cypto;
 
 import javax.crypto.Cipher;
 import javax.crypto.SecretKey;
