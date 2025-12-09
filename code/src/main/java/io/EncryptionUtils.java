@@ -34,31 +34,31 @@ public final class EncryptionUtils {
     // Version number for future compatibility
     private static final int VERSION = 1;
     // Secure random generator for salt and IV
-    private static final SecureRandom RAND = new SecureRandom();
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     // Salt size: 16 bytes = 128 bits
-    private static final int SALT_LEN = 16;
+    private static final int SALT_LENGTH = 16;
     // IV size: 12 bytes = 96 bits
-    private static final int IV_LEN = 12;
+    private static final int IV_LENGTH = 12;
     // PBKDF2 iterations
     private static final int PBKDF2_ITERATIONS = 65536;
 
-    // Utility class - no instances allowed
+    // utility class - no instances allowed
     private EncryptionUtils() {}
 
     public static byte[] encrypt(byte[] plaintext, char[] password) throws GeneralSecurityException {
         // step 1: generate random salt
         // Salt prevents attackers from using precomputed password tables (rainbow tables)
         // Each encryption gets a unique salt, so same password → different key each time
-        byte[] salt = new byte[SALT_LEN];
-        RAND.nextBytes(salt);
+        byte[] salt = new byte[SALT_LENGTH];
+        SECURE_RANDOM.nextBytes(salt);
 
         // Step 2: Generate random IV (initialization vector)
         // IV ensures encrypting the same data twice produces different ciphertext
         // This prevents attackers from spotting patterns or repeated data
-        byte[] iv = new byte[IV_LEN];
-        RAND.nextBytes(iv);
+        byte[] iv = new byte[IV_LENGTH];
+        SECURE_RANDOM.nextBytes(iv);
 
-        // Step 3: Convert password into actual encryption key
+        // step 3: Convert password into actual encryption key
         // Uses PBKDF2 with salt and many iterations to slow down brute-force attacks
         SecretKey key = deriveKey(password, salt);
 
@@ -76,27 +76,27 @@ public final class EncryptionUtils {
         // Step 6: Package everything into a single byte array
         // We store: magic bytes, version, salt, IV, and ciphertext
         // All these components are needed to decrypt later
-        ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        DataOutputStream dos = new DataOutputStream(baos);
+        ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+        DataOutputStream dataOutput = new DataOutputStream(outputStream);
         try {
             // Write header
-            dos.write(MAGIC);           // identifies our format
-            dos.writeInt(VERSION);      // for future compatibility
+            dataOutput.write(MAGIC);           // identifies our format
+            dataOutput.writeInt(VERSION);      // for future compatibility
 
             // Write salt (needed to regenerate the key)
-            dos.writeInt(salt.length);
-            dos.write(salt);
+            dataOutput.writeInt(salt.length);
+            dataOutput.write(salt);
 
             // Write IV (needed for decryption)
-            dos.writeInt(iv.length);
-            dos.write(iv);
+            dataOutput.writeInt(iv.length);
+            dataOutput.write(iv);
 
             // Write the encrypted data
-            dos.writeInt(ciphertext.length);
-            dos.write(ciphertext);
+            dataOutput.writeInt(ciphertext.length);
+            dataOutput.write(ciphertext);
 
-            dos.flush();
-            return baos.toByteArray();
+            dataOutput.flush();
+            return outputStream.toByteArray();
         } catch (java.io.IOException ex) {
             throw new GeneralSecurityException("IO error during packaging", ex);
         }
@@ -104,12 +104,12 @@ public final class EncryptionUtils {
 
     public static byte[] decrypt(byte[] packaged, char[] password) throws GeneralSecurityException {
         // Wrap the byte array in a stream for easy reading
-        try (DataInputStream dis = new DataInputStream(new ByteArrayInputStream(packaged))) {
+        try (DataInputStream dataInput = new DataInputStream(new ByteArrayInputStream(packaged))) {
 
-            // Step 1: Verify magic bytes
+            // step 1: Verify magic bytes
             // Make sure this is actually our encrypted format
             byte[] magic = new byte[4];
-            dis.readFully(magic);
+            dataInput.readFully(magic);
             for (int i=0; i<4; i++) {
                 if (magic[i] != MAGIC[i]) {
                     throw new GeneralSecurityException("Invalid file format (magic mismatch)");
@@ -118,28 +118,28 @@ public final class EncryptionUtils {
 
             // Step 2: Check version
             // Ensures we know how to decrypt this format
-            int version = dis.readInt();
+            int version = dataInput.readInt();
             if (version != VERSION) {
                 throw new GeneralSecurityException("Unsupported version: " + version);
             }
 
             // Step 3: Read the salt
             // We need the exact same salt to regenerate the key
-            int saltLen = dis.readInt();
-            byte[] salt = new byte[saltLen];
-            dis.readFully(salt);
+            int saltLength = dataInput.readInt();
+            byte[] salt = new byte[saltLength];
+            dataInput.readFully(salt);
 
             // Step 4: Read the IV
             // GCM needs the same IV that was used during encryption
-            int ivLen = dis.readInt();
-            byte[] iv = new byte[ivLen];
-            dis.readFully(iv);
+            int ivLength = dataInput.readInt();
+            byte[] iv = new byte[ivLength];
+            dataInput.readFully(iv);
 
             // Step 5: Read the ciphertext
             // This includes both encrypted data and the authentication tag
-            int ctLen = dis.readInt();
-            byte[] ciphertext = new byte[ctLen];
-            dis.readFully(ciphertext);
+            int ciphertextLength = dataInput.readInt();
+            byte[] ciphertext = new byte[ciphertextLength];
+            dataInput.readFully(ciphertext);
 
             // Step 6: Regenerate the key
             // Using the same password and salt produces the same key
@@ -171,12 +171,12 @@ public final class EncryptionUtils {
         // salt: random bytes to make each derivation unique
         // 65536 iterations: makes brute-force attacks very slow
         // 256: output key size in bits
-        PBEKeySpec spec = new PBEKeySpec(password, salt, PBKDF2_ITERATIONS, 256);
+        PBEKeySpec keySpec = new PBEKeySpec(password, salt, PBKDF2_ITERATIONS, 256);
 
-        SecretKeyFactory skf = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
+        SecretKeyFactory keyFactory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
 
         // Derive the actual key bytes
-        byte[] keyBytes = skf.generateSecret(spec).getEncoded();
+        byte[] keyBytes = keyFactory.generateSecret(keySpec).getEncoded();
 
         // Wrap the bytes as an AES key
         return new SecretKeySpec(keyBytes, "AES");
