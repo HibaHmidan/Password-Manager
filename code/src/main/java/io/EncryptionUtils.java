@@ -41,8 +41,6 @@ public final class EncryptionUtils {
     private static final int IV_LENGTH = 12;
     // PBKDF2 iterations
     private static final int PBKDF2_ITERATIONS = 65536;
-
-    // Extracted duplications as constants
     // Cipher transformation string used in both encrypt and decrypt
     private static final String CIPHER_TRANSFORMATION = "AES/GCM/NoPadding";
     // GCM authentication tag length in bits
@@ -52,46 +50,144 @@ public final class EncryptionUtils {
     private EncryptionUtils() {}
 
     public static byte[] encrypt(byte[] plaintext, char[] password) throws GeneralSecurityException {
-        // step 1: generate random salt
-        // Salt prevents attackers from using precomputed password tables (rainbow tables)
-        // Each encryption gets a unique salt, so same password → different key each time
-        byte[] salt = new byte[SALT_LENGTH];
-        SECURE_RANDOM.nextBytes(salt);
+        // Generate random salt and IV
+        byte[] salt = generateRandomBytes(SALT_LENGTH);
+        byte[] iv = generateRandomBytes(IV_LENGTH);
 
-        // Step 2: Generate random IV (initialization vector)
-        // IV ensures encrypting the same data twice produces different ciphertext
-        // This prevents attackers from spotting patterns or repeated data
-        byte[] iv = new byte[IV_LENGTH];
-        SECURE_RANDOM.nextBytes(iv);
+        // Encrypt the data with derived key
+        byte[] ciphertext = performEncryption(plaintext, password, salt, iv);
 
-        // step 3: Set up the AES cipher in GCM mode and encrypt
-        // GCM provides both encryption and authentication
+        // Package all components for storage
+        return packageEncryptedData(salt, iv, ciphertext);
+    }
+
+    public static byte[] decrypt(byte[] packaged, char[] password) throws GeneralSecurityException {
+        try (DataInputStream dataInput = new DataInputStream(new ByteArrayInputStream(packaged))) {
+            // Verify file format and version
+            verifyFileHeader(dataInput);
+
+            // Read all components from packaged data
+            byte[] salt = readByteArray(dataInput);
+            byte[] iv = readByteArray(dataInput);
+            byte[] ciphertext = readByteArray(dataInput);
+
+            // Decrypt and return plaintext
+            return performDecryption(ciphertext, password, salt, iv);
+
+        } catch (java.io.IOException ex) {
+            throw new GeneralSecurityException("IO error during unpacking", ex);
+        }
+    }
+
+    /**
+     * Generates cryptographically secure random bytes.
+     *
+     * @param length Number of bytes to generate
+     * @return Array of random bytes
+     */
+    private static byte[] generateRandomBytes(int length) {
+        byte[] randomBytes = new byte[length];
+        SECURE_RANDOM.nextBytes(randomBytes);
+        return randomBytes;
+    }
+
+    /**
+     * Performs AES-GCM encryption on plaintext data.
+     *
+     * @param plaintext The data to encrypt
+     * @param password Password for key derivation
+     * @param salt Salt for key derivation
+     * @param iv Initialization vector for GCM mode
+     * @return Encrypted ciphertext with authentication tag
+     * @throws GeneralSecurityException if encryption fails
+     */
+    private static byte[] performEncryption(byte[] plaintext, char[] password,
+                                            byte[] salt, byte[] iv) throws GeneralSecurityException {
         Cipher cipher = Cipher.getInstance(CIPHER_TRANSFORMATION);
         cipher.init(Cipher.ENCRYPT_MODE, deriveKey(password, salt),
                 new GCMParameterSpec(GCM_TAG_LENGTH, iv));
-        byte[] ciphertext = cipher.doFinal(plaintext);
+        return cipher.doFinal(plaintext);
+    }
 
-        // Step 4: Package everything into a single byte array
-        // We store: magic bytes, version, salt, IV, and ciphertext
-        // All these components are needed to decrypt later
+    /**
+     * Performs AES-GCM decryption on ciphertext data.
+     *
+     * @param ciphertext The encrypted data to decrypt
+     * @param password Password for key derivation
+     * @param salt Salt used during encryption
+     * @param iv Initialization vector used during encryption
+     * @return Decrypted plaintext
+     * @throws GeneralSecurityException if decryption or authentication fails
+     */
+    private static byte[] performDecryption(byte[] ciphertext, char[] password,
+                                            byte[] salt, byte[] iv) throws GeneralSecurityException {
+        Cipher cipher = Cipher.getInstance(CIPHER_TRANSFORMATION);
+        cipher.init(Cipher.DECRYPT_MODE, deriveKey(password, salt),
+                new GCMParameterSpec(GCM_TAG_LENGTH, iv));
+        return cipher.doFinal(ciphertext);
+    }
+
+    /**
+     * Verifies the file header contains correct magic bytes and version.
+     *
+     * @param dataInput Stream to read header from
+     * @throws GeneralSecurityException if magic bytes or version are invalid
+     * @throws java.io.IOException if reading fails
+     */
+    private static void verifyFileHeader(DataInputStream dataInput)
+            throws GeneralSecurityException, java.io.IOException {
+        // Check magic bytes
+        byte[] magic = new byte[4];
+        dataInput.readFully(magic);
+        for (int i = 0; i < 4; i++) {
+            if (magic[i] != MAGIC[i]) {
+                throw new GeneralSecurityException("Invalid file format (magic mismatch)");
+            }
+        }
+
+        // Check version
+        int version = dataInput.readInt();
+        if (version != VERSION) {
+            throw new GeneralSecurityException("Unsupported version: " + version);
+        }
+    }
+
+    /**
+     * Reads a length-prefixed byte array from input stream.
+     *
+     * @param dataInput Stream to read from
+     * @return The byte array read from stream
+     * @throws java.io.IOException if reading fails
+     */
+    private static byte[] readByteArray(DataInputStream dataInput) throws java.io.IOException {
+        int length = dataInput.readInt();
+        byte[] data = new byte[length];
+        dataInput.readFully(data);
+        return data;
+    }
+
+    /**
+     * Packages encryption components into a structured binary format.
+     *
+     * @param salt Salt used for key derivation
+     * @param iv Initialization vector used for encryption
+     * @param ciphertext Encrypted data with authentication tag
+     * @return Complete packaged byte array with header
+     * @throws GeneralSecurityException if packaging fails
+     */
+    private static byte[] packageEncryptedData(byte[] salt, byte[] iv, byte[] ciphertext)
+            throws GeneralSecurityException {
         ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
         DataOutputStream dataOutput = new DataOutputStream(outputStream);
         try {
             // Write header
-            dataOutput.write(MAGIC);           // identifies our format
-            dataOutput.writeInt(VERSION);      // for future compatibility
+            dataOutput.write(MAGIC);
+            dataOutput.writeInt(VERSION);
 
-            // Write salt (needed to regenerate the key)
-            dataOutput.writeInt(salt.length);
-            dataOutput.write(salt);
-
-            // Write IV (needed for decryption)
-            dataOutput.writeInt(iv.length);
-            dataOutput.write(iv);
-
-            // Write the encrypted data
-            dataOutput.writeInt(ciphertext.length);
-            dataOutput.write(ciphertext);
+            // Write all components with length prefixes
+            writeByteArray(dataOutput, salt);
+            writeByteArray(dataOutput, iv);
+            writeByteArray(dataOutput, ciphertext);
 
             dataOutput.flush();
             return outputStream.toByteArray();
@@ -100,78 +196,32 @@ public final class EncryptionUtils {
         }
     }
 
-    public static byte[] decrypt(byte[] packaged, char[] password) throws GeneralSecurityException {
-        // Wrap the byte array in a stream for easy reading
-        try (DataInputStream dataInput = new DataInputStream(new ByteArrayInputStream(packaged))) {
-
-            // step 1: Verify magic bytes
-            // Make sure this is actually our encrypted format
-            byte[] magic = new byte[4];
-            dataInput.readFully(magic);
-            for (int i=0; i<4; i++) {
-                if (magic[i] != MAGIC[i]) {
-                    throw new GeneralSecurityException("Invalid file format (magic mismatch)");
-                }
-            }
-
-            // Step 2: Check version
-            // Ensures we know how to decrypt this format
-            int version = dataInput.readInt();
-            if (version != VERSION) {
-                throw new GeneralSecurityException("Unsupported version: " + version);
-            }
-
-            // Step 3: Read the salt
-            // We need the exact same salt to regenerate the key
-            int saltLength = dataInput.readInt();
-            byte[] salt = new byte[saltLength];
-            dataInput.readFully(salt);
-
-            // Step 4: Read the IV
-            // GCM needs the same IV that was used during encryption
-            int ivLength = dataInput.readInt();
-            byte[] iv = new byte[ivLength];
-            dataInput.readFully(iv);
-
-            // Step 5: Read the ciphertext
-            // This includes both encrypted data and the authentication tag
-            int ciphertextLength = dataInput.readInt();
-            byte[] ciphertext = new byte[ciphertextLength];
-            dataInput.readFully(ciphertext);
-
-            // Step 6: Set up cipher for decryption and decrypt
-            // Must use the same IV that was used for encryption
-            Cipher cipher = Cipher.getInstance(CIPHER_TRANSFORMATION);
-            cipher.init(Cipher.DECRYPT_MODE, deriveKey(password, salt),
-                    new GCMParameterSpec(GCM_TAG_LENGTH, iv));
-
-            // GCM automatically checks the authentication tag
-            // If password is wrong or data was modified, this throws an exception
-            return cipher.doFinal(ciphertext);
-
-        } catch (java.io.IOException ex) {
-            throw new GeneralSecurityException("IO error during unpacking", ex);
-        }
+    /**
+     * Writes a byte array with length prefix to output stream.
+     *
+     * @param dataOutput Stream to write to
+     * @param data Byte array to write
+     * @throws java.io.IOException if writing fails
+     */
+    private static void writeByteArray(DataOutputStream dataOutput, byte[] data)
+            throws java.io.IOException {
+        dataOutput.writeInt(data.length);
+        dataOutput.write(data);
     }
 
     /**
      * Derives a strong encryption key from a password.
      * Uses PBKDF2 with many iterations to make password cracking expensive.
+     *
+     * @param password User's password
+     * @param salt Random salt for key derivation
+     * @return Derived AES-256 secret key
+     * @throws GeneralSecurityException if key derivation fails
      */
     private static SecretKey deriveKey(char[] password, byte[] salt) throws GeneralSecurityException {
-        // Set up PBKDF2 parameters
-        // password: user's password
-        // salt: random bytes to make each derivation unique
-        // 65536 iterations: makes brute-force attacks very slow
-        // 256: output key size in bits
         PBEKeySpec keySpec = new PBEKeySpec(password, salt, PBKDF2_ITERATIONS, 256);
-
         SecretKeyFactory keyFactory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
-
-        // Derive the actual key bytes
         byte[] keyBytes = keyFactory.generateSecret(keySpec).getEncoded();
-
-        // Wrap the bytes as an AES key
         return new SecretKeySpec(keyBytes, "AES");
     }
 }
