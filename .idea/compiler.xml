@@ -7,10 +7,11 @@
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
         <outputRelativeToContentRoot value="true" />
         <module name="MyPasswordManager (1)" />
+        <module name="MyPasswordManager" />
       </profile>
     </annotationProcessing>
     <bytecodeTargetLevel>
-      <module name="MyPasswordManager" target="15" />
+      <module name="MyPasswordManager (1)" target="25" />
       <module name="swt25_ghunaim_hmidan_asbah" target="25" />
     </bytecodeTargetLevel>
   </component>
